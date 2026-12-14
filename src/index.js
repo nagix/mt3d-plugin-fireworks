@@ -9,7 +9,7 @@ import fireworksSVG from './fireworks.svg';
 import './fireworks.css';
 
 // Default fireworks event data source URL
-const FIREWORKS_URL = 'https://mini-tokyo.appspot.com/fireworks';
+const FIREWORKS_URL = 'https://api.minitokyo3d.com/fireworks';
 
 // Data refresh interval (5 minutes)
 const DATA_INTERVAL = 300000;
