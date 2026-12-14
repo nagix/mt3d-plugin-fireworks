@@ -866,188 +866,143 @@ class FireworksLayer {
 
 }
 
-class FireworksControl {
+class FireworksModule {
 
     constructor(options) {
         const me = this,
-            {lang, clock, eventHandler} = options;
+            {lang, clock, events, eventHandler} = options;
+
+        me.id = 'fireworks';
+        me.name = {
+            de: 'Feuerwerk',
+            en: 'Fireworks',
+            es: 'Fuegos',
+            fr: 'Feux',
+            ja: '花火大会',
+            ko: '불꽃놀이',
+            ne: 'आतिशबाजी',
+            pt: 'Fogos',
+            th: 'งานพลุ',
+            'zh-Hans': '烟花表演',
+            'zh-Hant': '煙火表演'
+        }[lang] || 'Fireworks';
+        me.iconStyle = {
+            backgroundSize: '20px',
+            backgroundImage: `url("${fireworksSVG}")`
+        };
+        me.width = 284;
+        me.height = 0;
+        me.visible = false;
+        me.count = 0;
 
         me._lang = lang;
         me._clock = clock;
-        me._dict = {
-            de: {
-                'title-line-1': 'Die heutigen',
-                'title-line-2': 'Feste',
-                'to': ' - ',
-                'more': 'und $1 weitere'
-            },
-            en: {
-                'title-line-1': 'Today\'s',
-                'title-line-2': 'festivals',
-                'to': ' - ',
-                'more': 'and $1 more'
-            },
-            es: {
-                'title-line-1': 'La fiesta',
-                'title-line-2': 'de hoy',
-                'to': ' - ',
-                'more': 'y $1 más'
-            },
-            fr: {
-                'title-line-1': 'Les fêtes',
-                'title-line-2': 'd\'aujourd\'hui',
-                'to': ' - ',
-                'more': 'et $1 autres'
-            },
-            ja: {
-                'title-line-1': '今日の',
-                'title-line-2': '花火大会',
-                'to': '〜',
-                'more': 'ほか$1件'
-            },
-            ko: {
-                'title-line-1': '오늘의',
-                'title-line-2': '불꽃놀이',
-                'to': ' - ',
-                'more': '외 $1개'
-            },
-            ne: {
-                'title-line-1': 'आजका',
-                'title-line-2': 'चाडपर्वहरू',
-                'to': ' - ',
-                'more': 'र 1 थप'
-            },
-            pt: {
-                'title-line-1': 'Os festivais',
-                'title-line-2': 'de hoje',
-                'to': ' - ',
-                'more': 'e mais $1'
-            },
-            th: {
-                'title-line-1': 'เทศกาล',
-                'title-line-2': 'วันนี้',
-                'to': ' - ',
-                'more': 'และอีก $1 รายการ'
-            },
-            'zh-Hans': {
-                'title-line-1': '今天的',
-                'title-line-2': '烟火大会',
-                'to': ' - ',
-                'more': '其他$1场'
-            },
-            'zh-Hant': {
-                'title-line-1': '今天的',
-                'title-line-2': '煙火大會',
-                'to': ' - ',
-                'more': '其他$1場'
-            }
-        };
+        me._events = events;
         me._eventHandler = eventHandler;
+        me._to = lang === 'ja' ? '〜' : ' - ';
+        me._items = new Map();
     }
 
-    getDefaultPosition() {
-        return 'top-left';
+    onAdd(container) {
+        this._list = createElement('div', {className: 'fireworks-list'}, container);
     }
 
-    onAdd(map) {
+    onSelect(deselect) {
+        this._deselect = deselect;
+    }
+
+    onDeselect() {
+        delete this._deselect;
+    }
+
+    _signature(event) {
+        return `${event.name[this._lang] || event.name.en}\n${event.start}`;
+    }
+
+    _itemContent(event) {
         const me = this;
 
-        me._map = map;
-
-        me._container = document.createElement('div');
-        me._container.className = 'mapboxgl-ctrl ctrl-group';
-        me._container.style.display = 'none';
-
-        me._element = document.createElement('div');
-        me._element.className = 'fireworks-ctrl';
-        me._container.appendChild(me._element);
-
-        return me._container;
+        return [
+            '<div class="fireworks-event-label">',
+            event.name[me._lang] || event.name.en,
+            '<br>',
+            me._clock.getTimeString(event.start),
+            me._to,
+            '</div>'
+        ].join('');
     }
 
-    onRemove() {
+    _clearItems() {
         const me = this;
 
-        me._container.parentNode.removeChild(me._container);
-        delete me._container;
-        delete me._map;
+        for (const {element} of me._items.values()) {
+            element.remove();
+        }
+        me._items.clear();
     }
 
-    refresh(events) {
+    refresh() {
         const me = this,
-            dict = me._dict[me._lang] || me._dict.en,
-            container = me._container,
-            element = me._element,
+            events = me._events,
             baseTime = me._clock.getTime('03:00'),
             now = me._clock.getTime(),
             ids = Object.keys(events).filter(id => {
                 const {start, end} = events[id];
                 return start >= baseTime && start < baseTime + 86400000 && end > now;
-            }),
-            height = () => container.classList.contains('expanded') ?
-                `min(${ids.length * 49 + 40}px, calc(100dvh - ${container.getBoundingClientRect().top + 56}px))` :
-                '';
+            });
+
+        me.visible = ids.length > 0;
+        me.count = ids.length;
+        // 39px per item and a 10px gap between items
+        me.height = ids.length * 49 - 10;
 
         if (ids.length === 0) {
-            container.style.display = 'none';
+            me._clearItems();
             return;
         }
 
-        container.style.display = 'block';
-        element.innerHTML = [
-            '<div class="fireworks-header">',
-            '<div class="fireworks-title">',
-            dict['title-line-1'],
-            '<br>',
-            dict['title-line-2'],
-            '</div>',
-            '<div id="fireworks-expand-button" class="fireworks-expand-button">',
-            '</div>',
-            '</div>',
-            '<div class="fireworks-body">',
-            '<div class="fireworks-content">',
-            `<button id="fireworks-${ids[0]}" class="fireworks-event">`,
-            '<div class="fireworks-event-label">',
-            events[ids[0]].name[me._lang] || events[ids[0]].name.en,
-            '<br>',
-            me._clock.getTimeString(events[ids[0]].start),
-            dict['to'],
-            '</div>',
-            '</button>',
-            '<div class="fireworks-list">',
-            ...ids.slice(1).map(id => [
-                `<button id="fireworks-${id}" class="fireworks-event">`,
-                '<div class="fireworks-event-label">',
-                events[id].name[me._lang] || events[id].name.en,
-                '<br>',
-                me._clock.getTimeString(events[id].start),
-                dict['to'],
-                '</div>',
-                '</button>'
-            ].join('')),
-            '</div>',
-            ids.length > 1 ? [
-                '<div class="fireworks-footer">',
-                dict['more'].replace('$1', ids.length - 1),
-                '</div>'
-            ].join('') : '',
-            '</div>',
-            '</div>'
-        ].join('');
-
-        container.style.height = height();
-
-        document.getElementById('fireworks-expand-button').addEventListener('click', () => {
-            container.classList.toggle('expanded');
-            container.style.height = height();
-        });
+        const seen = new Set();
+        let previous = null;
 
         for (const id of ids) {
-            document.getElementById(`fireworks-${id}`).addEventListener('click', () => {
-                container.classList.remove('expanded');
-                container.style.height = height();
-                me._eventHandler({id});
-            });
+            const event = events[id],
+                signature = me._signature(event),
+                existing = me._items.get(id);
+            let element;
+
+            seen.add(id);
+
+            if (existing) {
+                element = existing.element;
+                if (existing.signature !== signature) {
+                    element.innerHTML = me._itemContent(event);
+                    existing.signature = signature;
+                }
+            } else {
+                element = createElement('button', {
+                    className: 'fireworks-event',
+                    innerHTML: me._itemContent(event)
+                });
+                element.addEventListener('click', () => {
+                    me._eventHandler({id});
+                    me._deselect();
+                });
+                me._items.set(id, {signature, element});
+            }
+
+            const afterNode = previous ? previous.nextElementSibling : me._list.firstElementChild;
+
+            if (afterNode !== element) {
+                me._list.insertBefore(element, afterNode);
+            }
+            previous = element;
+        }
+
+        for (const [id, {element}] of me._items) {
+            if (!seen.has(id)) {
+                element.remove();
+                me._items.delete(id);
+            }
         }
     }
 
@@ -1132,9 +1087,11 @@ class FireworksPlugin {
             {lang, clock} = me.map = map;
 
         map.addLayer(me.layer);
-        me.fireworksCtrl = new FireworksControl({lang, clock, eventHandler: ({id}) => {
-            map.flyTo({center: me.events[id].center, zoom: 15, pitch: 60});
-        }});
+        me.notificationModule = me.fireworksModule = new FireworksModule({
+            lang, clock, events: me.events, eventHandler: ({id}) => {
+                map.flyTo({center: me.events[id].center, zoom: 15, pitch: 60});
+            }
+        });
     }
 
     onRemove(map) {
@@ -1143,8 +1100,6 @@ class FireworksPlugin {
 
     onEnabled() {
         const me = this;
-
-        me.map.getMapboxMap().addControl(me.fireworksCtrl);
 
         if (me.options.interactive) {
             me._addLaunchAreas();
@@ -1162,7 +1117,7 @@ class FireworksPlugin {
                 .then(data => {
                     me._updateEvents(data);
                     me._updateActiveEvents();
-                    me.fireworksCtrl.refresh(me.events);
+                    me._refreshModule();
                 });
         }, DATA_INTERVAL);
 
@@ -1171,7 +1126,7 @@ class FireworksPlugin {
 
             if (Math.floor(now / ACTIVITY_INTERVAL) !== Math.floor(me._lastActivityRefresh / ACTIVITY_INTERVAL)) {
                 me._updateActiveEvents();
-                me.fireworksCtrl.refresh(me.events);
+                me._refreshModule();
                 me._lastActivityRefresh = now;
             }
             me._frameRequestID = requestAnimationFrame(repeat);
@@ -1212,8 +1167,16 @@ class FireworksPlugin {
         clearInterval(me.interval);
 
         me._updateEvents([]);
+        me._refreshModule();
+    }
 
-        me.map.getMapboxMap().removeControl(me.fireworksCtrl);
+    _refreshModule() {
+        const me = this,
+            notificationCtrl = me.map.notificationCtrl;
+
+        if (notificationCtrl) {
+            notificationCtrl.refresh(me.fireworksModule.id);
+        }
     }
 
     onVisibilityChanged(visible) {
