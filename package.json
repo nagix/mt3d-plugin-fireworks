@@ -1,6 +1,6 @@
 {
   "name": "mt3d-plugin-fireworks",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Fireworks plugin for Mini Tokyo 3D",
   "homepage": "https://minitokyo3d.com",
   "bugs": {
@@ -29,24 +29,24 @@
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "@rollup/plugin-commonjs": "^29.0.3",
-    "@rollup/plugin-image": "^3.0.3",
-    "@rollup/plugin-node-resolve": "^16.0.3",
-    "@rollup/plugin-strip": "^3.0.4",
-    "@rollup/plugin-terser": "^1.0.0",
-    "@rollup/pluginutils": "^5.4.0",
-    "eslint": "^10.11.0",
-    "eslint-config-mourner": "^5.0.1",
-    "eslint-plugin-import-x": "^4.17.1",
-    "eslint-plugin-jsdoc": "^65.0.0",
-    "mini-tokyo-3d": "^4.1.0",
-    "postcss": "^8.5.28",
+    "@rollup/plugin-commonjs": "^29.1.2",
+    "@rollup/plugin-image": "^3.1.0",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-strip": "^3.1.0",
+    "@rollup/plugin-terser": "^1.1.0",
+    "@rollup/pluginutils": "^5.6.1",
+    "eslint": "^10.17.0",
+    "eslint-config-mourner": "^5.0.2",
+    "eslint-plugin-import-x": "^4.20.2",
+    "eslint-plugin-jsdoc": "^65.8.3",
+    "mini-tokyo-3d": "^4.2.0",
+    "postcss": "^8.5.35",
     "postcss-inline-svg": "^6.0.0",
-    "rollup": "^4.63.5",
+    "rollup": "^4.71.0",
     "rollup-plugin-postcss": "^4.0.2",
-    "sort-package-json": "^4.0.0"
+    "sort-package-json": "^4.1.0"
   },
   "peerDependencies": {
-    "mini-tokyo-3d": "^4.1.0"
+    "mini-tokyo-3d": "^4.2.0"
   }
 }
